@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Geintje? Deel je locatie</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-sA+e2kGQ4gq5h2sXr2r2nE0Q3H8g0v4r8c7F7uH0jH0=" crossorigin=""/>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 18px; background:#f7f7f7; }
+    #map { height: 360px; margin-top: 12px; border:1px solid #ccc; }
+    .card { background:white; padding:16px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.08); max-width:700px; margin:auto; }
+    button { padding:10px 14px; border:none; background:#2b8aef; color:white; border-radius:6px; cursor:pointer; }
+    button.secondary { background:#aaa; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Grappie tijd 😄</h2>
+    <p>Dit is een onschuldig geintje — als je akkoord gaat delen we tijdelijk je locatie (alleen om je te pesten!). Je krijgt eerst een browser‑toestemming. Geen toestemming = geen locatie.</p>
+
+    <p>
+      <label><input id="consent" type="checkbox"> Ik geef toestemming om mijn locatie te delen (voor de grap)</label>
+    </p>
+
+    <p>
+      <button id="start">Deel mijn locatie</button>
+      <button id="cancel" class="secondary">Nee dankje</button>
+    </p>
+
+    <div id="status"></div>
+    <div id="coords"></div>
+    <div id="map" style="display:none;"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-o9N1j6v7xd6bGf5bS2x1k9iB8Z1Jk1QvDqT9WbY2w0k=" crossorigin=""></script>
+  <script>
+    const start = document.getElementById('start');
+    const cancel = document.getElementById('cancel');
+    const status = document.getElementById('status');
+    const coords = document.getElementById('coords');
+    const mapDiv = document.getElementById('map');
+    const consentBox = document.getElementById('consent');
+
+    start.addEventListener('click', () => {
+      if (!consentBox.checked) {
+        alert('Teken eerst dat je toestemming geeft — we willen het netjes doen!');
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        status.textContent = 'Geolocatie wordt niet ondersteund door deze browser.';
+        return;
+      }
+
+      status.textContent = 'Toestemming aangevraagd — de browser vraagt nu om toestemming...';
+
+      navigator.geolocation.getCurrentPosition(success, error, {
+        enableHighAccuracy: false,
+        timeout: 15000,
+        maximumAge: 0
+      });
+    });
+
+    cancel.addEventListener('click', () => {
+      status.textContent = 'Oké, geen locatie gedeeld. Grap voorbij 🎉';
+      coords.textContent = '';
+      mapDiv.style.display = 'none';
+    });
+
+    function success(position) {
+      const lat = position.coords.latitude.toFixed(5);
+      const lon = position.coords.longitude.toFixed(5);
+      status.textContent = 'Locatie ontvangen — dit is een grap, wees niet boos!';
+      coords.innerHTML = `<p><strong>Coördinaten:</strong> ${lat}, ${lon}</p>`;
+
+      // toon kaart
+      mapDiv.style.display = 'block';
+      mapDiv.innerHTML = '';
+      const map = L.map('map').setView([lat, lon], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+      L.marker([lat, lon]).addTo(map).bindPopup('Hier ben je ongeveer').openPopup();
+    }
+
+    function error(err) {
+      if (err.code === 1) {
+        status.textContent = 'Je hebt geweigerd om locatie te delen — grap werkt niet zonder toestemming.';
+      } else if (err.code === 2) {
+        status.textContent = 'Kan locatie niet bepalen.';
+      } else if (err.code === 3) {
+        status.textContent = 'Timeout bij het bepalen van locatie.';
+      } else {
+        status.textContent = 'Onbekende fout: ' + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
